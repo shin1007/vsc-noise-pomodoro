@@ -4,8 +4,7 @@ import { button, el } from '../dom';
 import { strings } from '../i18n';
 import {
   applyCurrentSettingsToPreset,
-  playback,
-  post,
+  isMainPlayActive,
   presetDescriptionDraft,
   presetIconDraft,
   presetNameDraft,
@@ -15,6 +14,7 @@ import {
   setPresetDescriptionDraft,
   setPresetIconDraft,
   setPresetNameDraft,
+  toggleMainPlay,
 } from '../state';
 
 /** ヘッダーの現在設定表示に使う「背景音 + ビート」の一行サマリーです。 */
@@ -35,11 +35,9 @@ function buildPresetSummary(config: { background: BackgroundConfig; beat: BeatCo
 }
 
 export function renderHeader(app: HTMLElement, s: NoisePomodoroSettings): void {
-  const playButton = button(
-    playback.status === 'playing' ? '■' : '▶',
-    'play-icon-button' + (playback.status === 'playing' ? ' is-playing' : ''),
-    () => post({ type: playback.status === 'playing' ? 'ui:stop' : 'ui:play' }),
-  );
+  const active = isMainPlayActive();
+  const playButton = button(active ? '■' : '▶', 'play-icon-button' + (active ? ' is-playing' : ''), toggleMainPlay);
+  playButton.id = 'header-play-button';
 
   const select = el('select', { className: 'preset-select' });
   for (const preset of s.ambientPresets) {

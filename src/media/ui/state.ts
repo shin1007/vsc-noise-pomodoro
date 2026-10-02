@@ -145,6 +145,41 @@ export function formatRemaining(totalSeconds: number): string {
 }
 
 /** ポモドーロ開始時など、スリープタイマーのカウントダウンを明示的に打ち切りたい箇所から呼びます。 */
+/** ヘッダーの大きな再生ボタンは、Pomodoro ON（タイマー欄がポモドーロ表示）のとき
+ * 下の開始/一時停止ボタンと連動させます。OFF のときは従来どおり単なる再生/停止です。 */
+export function isMainPlayLinkedToPomodoro(): boolean {
+  return timerTab === 'pomodoro';
+}
+
+export function isMainPlayActive(): boolean {
+  return isMainPlayLinkedToPomodoro() ? pomodoroState.runState === 'running' : playback.status === 'playing';
+}
+
+export function toggleMainPlay(): void {
+  if (!isMainPlayLinkedToPomodoro()) {
+    if (playback.status !== 'playing') {
+      post({ type: 'ui:play' });
+      return;
+    }
+    // Pomodoro OFF は表示の切替だけでタイマー自体は裏で動き続けるため、止めるだけだと
+    // 次のフェーズ切替で再生が再開されてしまいます。停止時はタイマーも止めます。
+    if (pomodoroState.runState !== 'stopped') {
+      post({ type: 'ui:pomodoroReset' });
+    }
+    post({ type: 'ui:stop' });
+    return;
+  }
+  if (pomodoroState.runState === 'running') {
+    post({ type: 'ui:pomodoroPause' });
+    return;
+  }
+  // スリープタイマーが残っていると開始後も生き残るため、タイマー欄の開始ボタンと同様に先に打ち切ります。
+  if (listenTimerRemainingSec !== null) {
+    clearListenTimer();
+  }
+  post({ type: 'ui:pomodoroStart' });
+}
+
 export function clearListenTimer(): void {
   if (listenTimerHandle !== undefined) {
     window.clearInterval(listenTimerHandle);
@@ -291,6 +326,12 @@ export function setPomodoroRemainingMinutes(minutes: number): void {
  * （ポモドーロがバックグラウンドで動作中）は対象要素が存在せず、その場合は何もしません —
  * 該当タブに切り替わった時点で最新の state から描画されます。 */
 function patchPomodoroTransportButtons(runState: PomodoroState['runState']): void {
+  const mainEl = document.getElementById('header-play-button');
+  if (mainEl && timerTab === 'pomodoro') {
+    const running = runState === 'running';
+    mainEl.textContent = running ? '■' : '▶';
+    mainEl.classList.toggle('is-playing', running);
+  }
   const pauseEl = document.getElementById('pomodoro-pause-button');
   if (pauseEl) {
     pauseEl.classList.toggle('is-active', runState === 'paused');
