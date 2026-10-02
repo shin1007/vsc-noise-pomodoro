@@ -170,7 +170,10 @@ export function toggleMainPlay(): void {
     return;
   }
   if (pomodoroState.runState === 'running') {
-    post({ type: 'ui:pomodoroPause' });
+    // ■ は停止の記号なので、一時停止ではなくタイマーのリセットと音の停止にします
+    // （一時停止だと音が鳴り続けてしまう。一時停止は下の ■■ ボタンで行う）。
+    post({ type: 'ui:pomodoroReset' });
+    post({ type: 'ui:stop' });
     return;
   }
   // スリープタイマーが残っていると開始後も生き残るため、タイマー欄の開始ボタンと同様に先に打ち切ります。
