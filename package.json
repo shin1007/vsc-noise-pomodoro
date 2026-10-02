@@ -9,7 +9,7 @@
   "icon": "images/icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/shin1007/noise-pomodoro"
+    "url": "https://github.com/shin1007/vsc-noise-pomodoro"
   },
   "engines": {
     "vscode": "^1.90.0"
