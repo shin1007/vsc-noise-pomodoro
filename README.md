@@ -15,6 +15,17 @@ Generates white, pink, and brown noise, isochronic tones, binaural beats, and so
 </tr>
 </table>
 
+### Launch from the status bar
+
+Click "Noise Pomodoro" in the status bar to open the panel, or to play the last used sound with one click once you have played something. While a Pomodoro is running, the status bar shows the phase and remaining time.
+
+<table>
+<tr>
+<td align="center"><img src="images/screenshots/statusbar-idle.png" width="352" alt="Status bar when idle (click to play the last used sound)" /><br />Idle</td>
+<td align="center"><img src="images/screenshots/statusbar-pomodoro.png" width="352" alt="Status bar during a Pomodoro focus phase" /><br />Pomodoro focus</td>
+</tr>
+</table>
+
 ## Features
 
 - **Generated sound sources**: White, pink, and brown noise, isochronic tones, binaural beats, and solfeggio frequencies, all generated on an AudioWorklet for glitch-free playback during UI interaction.

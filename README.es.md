@@ -15,6 +15,17 @@ Genera ruido blanco, rosa y marrón, tonos isocrónicos, pulsaciones binaurales 
 </tr>
 </table>
 
+### Iniciar desde la barra de estado
+
+Haz clic en «Noise Pomodoro» en la barra de estado para abrir el panel; una vez que hayas reproducido algo, un solo clic reproduce el último sonido usado. Mientras corre un Pomodoro, la barra de estado muestra la fase y el tiempo restante.
+
+<table>
+<tr>
+<td align="center"><img src="images/screenshots/statusbar-idle.png" width="352" alt="Barra de estado en reposo (clic para reproducir el último sonido usado)" /><br />En reposo</td>
+<td align="center"><img src="images/screenshots/statusbar-pomodoro.png" width="352" alt="Barra de estado durante una fase de concentración Pomodoro" /><br />Pomodoro en concentración</td>
+</tr>
+</table>
+
 ## Funciones
 
 - **Fuentes de sonido generadas**: Ruido blanco, rosa y marrón, tonos isocrónicos, pulsaciones binaurales y frecuencias solfeggio, todo generado en un AudioWorklet para una reproducción sin cortes durante la interacción con la interfaz.

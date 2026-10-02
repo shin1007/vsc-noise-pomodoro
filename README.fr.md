@@ -15,6 +15,17 @@ Génère du bruit blanc, rose et brun, des tonalités isochrones, des battements
 </tr>
 </table>
 
+### Lancer depuis la barre d'état
+
+Cliquez sur « Noise Pomodoro » dans la barre d'état pour ouvrir le panneau ; une fois un son lancé, un simple clic relance le dernier son utilisé. Pendant un Pomodoro, la barre d'état affiche la phase et le temps restant.
+
+<table>
+<tr>
+<td align="center"><img src="images/screenshots/statusbar-idle.png" width="352" alt="Barre d'état au repos (clic pour lire le dernier son utilisé)" /><br />Au repos</td>
+<td align="center"><img src="images/screenshots/statusbar-pomodoro.png" width="352" alt="Barre d'état pendant une phase de concentration Pomodoro" /><br />Pomodoro en concentration</td>
+</tr>
+</table>
+
 ## Fonctionnalités
 
 - **Sources sonores générées** : Bruit blanc, rose et brun, tonalités isochrones, battements binauraux et fréquences solfège, générés sur un AudioWorklet pour une lecture sans accroc pendant les interactions avec l'interface.

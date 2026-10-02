@@ -15,6 +15,17 @@
 </tr>
 </table>
 
+### 从状态栏启动
+
+点击状态栏中的“Noise Pomodoro”即可打开面板；播放过一次之后，单击即可播放上次使用的声音。番茄钟运行期间，状态栏会显示当前阶段和剩余时间。
+
+<table>
+<tr>
+<td align="center"><img src="images/screenshots/statusbar-idle.png" width="352" alt="空闲时的状态栏（点击播放上次使用的声音）" /><br />空闲</td>
+<td align="center"><img src="images/screenshots/statusbar-pomodoro.png" width="352" alt="番茄钟专注阶段中的状态栏" /><br />番茄钟专注中</td>
+</tr>
+</table>
+
 ## 功能
 
 - **生成音源**：白噪音、粉噪音、棕噪音、等时音、双耳节拍和梭罗吉欧频率，均在 AudioWorklet 上生成，界面操作时不会出现音频卡顿。

@@ -15,6 +15,17 @@
 </tr>
 </table>
 
+### ステータスバーから起動
+
+ステータスバーの「Noise Pomodoro」をクリックするとパネルが開きます。一度再生したあとは、クリックだけで前回の音を再生できます。ポモドーロ実行中は、フェーズと残り時間が表示されます。
+
+<table>
+<tr>
+<td align="center"><img src="images/screenshots/statusbar-idle.png" width="352" alt="待機中のステータスバー（クリックで前回の音を再生）" /><br />待機中</td>
+<td align="center"><img src="images/screenshots/statusbar-pomodoro.png" width="352" alt="ポモドーロ集中フェーズ中のステータスバー" /><br />ポモドーロ集中中</td>
+</tr>
+</table>
+
 ## 機能
 
 - **生成音源**: ホワイトノイズ、ピンクノイズ、ブラウンノイズ、アイソクロニックトーン、バイノーラルビート、ソルフェジオ周波数を、AudioWorklet 上で生成します。UI 操作で音切れしにくい構成です。
