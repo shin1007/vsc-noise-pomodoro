@@ -12,6 +12,7 @@
     "url": "https://github.com/shin1007/vsc-noise-pomodoro"
   },
   "engines": {
+    "node": "26.x",
     "vscode": "^1.90.0"
   },
   "activationEvents": [
