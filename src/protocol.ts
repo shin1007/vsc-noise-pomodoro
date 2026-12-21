@@ -163,7 +163,8 @@ export type ExtToUiMessage =
   | { type: 'ext:error'; message: string; code?: string };
 
 // ---- extension から engine へ ----
-export type ResolvedBackgroundConfig = BackgroundConfig & { fileBytes?: Uint8Array };
+// 背景音ファイルは webview URI でストリーミング再生します（全体をデコード・転送しない）。
+export type ResolvedBackgroundConfig = BackgroundConfig & { fileUrl?: string };
 export interface ResolvedLiveMix {
   background: ResolvedBackgroundConfig;
   beat: BeatConfig;

@@ -33,7 +33,9 @@ let oneShotGain: GainNode | undefined;
 type BackgroundKind = 'off' | 'noise' | 'file' | 'custom';
 let backgroundNode: AudioWorkletNode | undefined;
 let backgroundKind: BackgroundKind = 'off';
-let fileSource: AudioBufferSourceNode | undefined;
+// 背景音ファイルは <audio> 要素でストリーミング再生します（長時間ファイルを丸ごとデコードしないため）。
+let fileElement: HTMLAudioElement | undefined;
+let fileSource: MediaElementAudioSourceNode | undefined;
 let fileGain: GainNode | undefined;
 let currentFileFsPath: string | undefined;
 // noise/custom は eng:play のたびに再送しがちなため（音量変更だけでも呼ばれる）、
@@ -122,16 +124,17 @@ function teardownBackground(): void {
     backgroundNode.disconnect();
     backgroundNode = undefined;
   }
-  if (fileSource) {
-    fileSource.onended = null;
-    try {
-      fileSource.stop();
-    } catch {
-      // すでに停止済み / 終了済みの場合は無視します。
-    }
-    fileSource.disconnect();
-    fileSource = undefined;
+  if (fileElement) {
+    fileElement.onended = null;
+    fileElement.onerror = null;
+    fileElement.pause();
+    // src を空にしないと、要素が破棄されるまでストリームの読み込みが続きます。
+    fileElement.removeAttribute('src');
+    fileElement.load();
+    fileElement = undefined;
   }
+  fileSource?.disconnect();
+  fileSource = undefined;
   fileGain?.disconnect();
   fileGain = undefined;
   currentFileFsPath = undefined;
@@ -156,39 +159,54 @@ async function applyBackground(mix: ResolvedLiveMix, epoch: number): Promise<voi
 
   if (targetKind === 'file') {
     // ファイルパスが変わっていなければ何もしません（再デコード・再生成による
-    // 途切れを避けるため）。extension.ts 側は変化がない限り fileBytes を省略します。
+    // 途切れを避けるため）。
     if (backgroundKind === 'file' && background.file?.fsPath === currentFileFsPath) {
       return;
     }
-    if (!background.fileBytes) {
-      throw new Error('No audio file data received.');
+    if (!background.fileUrl) {
+      throw new Error('No audio file URL received.');
     }
     const ctx = audioContext!;
-    const bytes = background.fileBytes;
-    const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-    const audioBuffer = await ctx.decodeAudioData(arrayBuffer as ArrayBuffer);
+    const audio = new Audio();
+    audio.crossOrigin = 'anonymous';
+    audio.preload = 'auto';
+    audio.loop = background.file?.loop ?? true;
+    audio.src = background.fileUrl;
+    try {
+      await audio.play();
+    } catch (err) {
+      audio.removeAttribute('src');
+      audio.load();
+      throw new Error(`Failed to play audio file: ${(err as Error).message}`);
+    }
     if (epoch !== mixEpoch) {
-      // デコード中に別の再生・停止が割り込みました。デコード済みバッファは捨て、
+      // 読み込み中に別の再生・停止が割り込みました。この要素は捨て、
       // オーディオグラフには一切触れずに戻ります（古い音を後から鳴らさないため）。
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
       return;
     }
 
     teardownBackground();
-    const source = ctx.createBufferSource();
-    source.buffer = audioBuffer;
-    source.loop = background.file?.loop ?? true;
+    const source = ctx.createMediaElementSource(audio);
     fileGain = ctx.createGain();
     fileGain.gain.value = 1;
     source.connect(fileGain);
     fileGain.connect(backgroundGain!);
-    source.onended = () => {
-      if (fileSource === source) {
-        fileSource = undefined;
-        backgroundKind = 'off';
+    audio.onended = () => {
+      if (fileElement === audio) {
+        teardownBackground();
         post({ type: 'eng:backgroundEnded' });
       }
     };
-    source.start(0);
+    audio.onerror = () => {
+      if (fileElement === audio) {
+        teardownBackground();
+        post({ type: 'eng:playbackError', layer: 'background', message: `Audio file playback failed: ${audio.error?.message ?? 'unknown error'}` });
+      }
+    };
+    fileElement = audio;
     fileSource = source;
     currentFileFsPath = background.file?.fsPath;
     backgroundKind = 'file';

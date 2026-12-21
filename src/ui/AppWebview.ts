@@ -105,6 +105,21 @@ export class AppWebview {
     logger.info('AppWebview を作成しました。');
   }
 
+  /**
+   * 任意の場所にある音声ファイルを webview から読めるよう、そのフォルダを localResourceRoots に
+   * 追加した上で webview URI を返します（作成時に指定できるのは拡張機能の dist だけのため）。
+   */
+  toWebviewUri(fsPath: string): string {
+    const fileUri = vscode.Uri.file(fsPath);
+    const dirUri = vscode.Uri.joinPath(fileUri, '..');
+    const webview = this.panel.webview;
+    const roots = webview.options.localResourceRoots ?? [];
+    if (!roots.some((r) => r.toString() === dirUri.toString())) {
+      webview.options = { ...webview.options, localResourceRoots: [...roots, dirUri] };
+    }
+    return webview.asWebviewUri(fileUri).toString();
+  }
+
   /** 現在のミックス（背景音 + ビート）で再生を開始、または再生中なら差分更新します。 */
   play(mix: ResolvedLiveMix): void {
     this.sendEngine({ type: 'eng:play', mix });

@@ -56,3 +56,11 @@ export async function readAudioFile(fsPath: string, strings: HostStrings): Promi
   }
   return vscode.workspace.fs.readFile(uri);
 }
+
+/**
+ * 背景音ファイルはストリーミング再生するため中身は読みませんが、存在しない場合は
+ * 再生時に分かりにくい失敗にならないよう、ここで明確なエラーにします。
+ */
+export async function checkAudioFileExists(fsPath: string): Promise<void> {
+  await vscode.workspace.fs.stat(vscode.Uri.file(fsPath));
+}

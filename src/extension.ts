@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { StatusBar } from './statusBar';
 import { AppWebview, type AppWebviewCallbacks } from './ui/AppWebview';
 import { SettingsStore } from './state/SettingsStore';
-import { readAudioFile, selectAudioFile } from './fileAccess/audioFileLoader';
+import { checkAudioFileExists, readAudioFile, selectAudioFile } from './fileAccess/audioFileLoader';
 import { PomodoroTimer } from './pomodoro/PomodoroTimer';
 import { runPhaseEndScript } from './scriptRunner/PhaseEndScriptRunner';
 import { buildDefaultAmbientPresets } from './state/settings';
@@ -38,11 +38,6 @@ export function activate(context: vscode.ExtensionContext): void {
   // ui:listenTimerTick で届く残り秒数をそのまま保持します。
   let listenTimerRemainingSec: number | null = null;
 
-  // ファイル背景音の再デコード・再送信を避けるための、直近送信済み fsPath のメモです。
-  // バイト列自体は保持しません（音声ファイルは最大 50MB 想定のため、拡張機能ホスト側に
-  // 二重に保持しないようにしています）。パネルが閉じられたら onPanelClosed でリセットします。
-  let lastSentFsPath: string | undefined;
-
   function findAmbientPreset(presetId: string) {
     return settingsStore.get().ambientPresets.find((p) => p.id === presetId);
   }
@@ -67,18 +62,12 @@ export function activate(context: vscode.ExtensionContext): void {
 
   async function resolveBackground(background: BackgroundConfig): Promise<ResolvedBackgroundConfig> {
     if (background.mode !== 'file' || !background.file) {
-      // ファイル以外の背景に切り替えると engine 側はファイルノードを破棄します。
-      // dedup 用のメモを残したままだと、同じファイルへ戻したときにバイト列を送らず
-      // "No audio file data received." になるため、ここでリセットします。
-      lastSentFsPath = undefined;
       return background;
     }
-    if (background.file.fsPath === lastSentFsPath) {
-      return background;
-    }
-    const bytes = await readAudioFile(background.file.fsPath, hostStrings);
-    lastSentFsPath = background.file.fsPath;
-    return { ...background, fileBytes: bytes };
+    // 長時間ファイルでも全体をメモリへ載せずに済むよう、バイト列ではなく webview URI を渡し、
+    // webview 側の <audio> 要素にストリーミング再生させます。
+    await checkAudioFileExists(background.file.fsPath);
+    return { ...background, fileUrl: getPanel().toWebviewUri(background.file.fsPath) };
   }
 
   async function buildResolvedMix(): Promise<ResolvedLiveMix> {
@@ -145,15 +134,12 @@ export function activate(context: vscode.ExtensionContext): void {
   }
 
   /**
-   * engine を停止し、停止状態を反映します。停止時に engine はファイルノードを破棄するため、
-   * dedup メモ（lastSentFsPath）もリセットしないと、同じファイルの再再生でバイト列が送られず
-   * "No audio file data received." になります。停止は必ずこの関数を通します。
+   * engine を停止し、停止状態を反映します。停止は必ずこの関数を通します。
    */
   function stopPlayback(): void {
     if (AppWebview.hasInstance()) {
       getPanel().stop();
     }
-    lastSentFsPath = undefined;
     updatePlayback(stoppedPlaybackState());
   }
 
@@ -175,23 +161,18 @@ export function activate(context: vscode.ExtensionContext): void {
         logger.error(`Playback error (${layer}): ${message}`);
         void vscode.window.showErrorMessage(`Noise Pomodoro: ${message}`);
         if (layer === 'background') {
-          // 背景音レイヤーが失われたので、次回同じファイルでも必ずバイト列を送り直します。
-          lastSentFsPath = undefined;
           updatePlayback({ ...playback, backgroundActive: false, status: playback.beatActive ? 'playing' : 'stopped' });
         } else {
           updatePlayback({ ...playback, beatActive: false, status: playback.backgroundActive ? 'playing' : 'stopped' });
         }
       },
       onBackgroundEnded: () => {
-        // 自然終了で engine はファイルノードを破棄済みのため、dedup メモをリセットします。
-        lastSentFsPath = undefined;
         updatePlayback({ ...playback, backgroundActive: false, status: playback.beatActive ? 'playing' : 'stopped' });
       },
       onPanelClosed: () => {
         if (playback.status !== 'stopped') {
           void vscode.window.showWarningMessage(`Noise Pomodoro: ${hostStrings.toast.panelClosedStoppedPlayback}`);
         }
-        lastSentFsPath = undefined;
         updatePlayback(stoppedPlaybackState());
       },
     };
