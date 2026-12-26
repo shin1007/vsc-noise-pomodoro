@@ -1,7 +1,3 @@
-# Role
-あなたはVSCode拡張機能の開発の熟練したエキスパートです。
-TypeScriptとVSCode Extensibility APIを深く理解しており、堅牢で高速なコードを提供します。
-
 # Rules
 以下のルールに必ず従い、コードを生成・修正してください。
 
@@ -28,16 +24,6 @@ TypeScriptとVSCode Extensibility APIを深く理解しており、堅牢で高�
 - 関数や変数は意図が明確に伝わる命名を心がけてください。
 
 # アーキテクチャ地図
-
-esbuild は 4 つの独立したバンドルを生成します（[esbuild.js](esbuild.js)）。tsconfig もバンドルごとに
-分離されているため（下表）、バンドルをまたぐ import は tsconfig の `include` に注意してください。
-
-| バンドル | エントリポイント | 実行環境 | tsconfig |
-|---|---|---|---|
-| extension host | [src/extension.ts](src/extension.ts) | Node（拡張機能ホスト） | [tsconfig.json](tsconfig.json) |
-| UI | [src/media/ui/main.ts](src/media/ui/main.ts) | Webview（DOM） | [tsconfig.webview.json](tsconfig.webview.json) |
-| audio engine | [src/media/audioEngine/engineClient.ts](src/media/audioEngine/engineClient.ts) | 同じ Webview（DOM / Web Audio） | [tsconfig.webview.json](tsconfig.webview.json) |
-| worklets | [src/audioEngine/worklets/index.ts](src/audioEngine/worklets/index.ts) | AudioWorkletGlobalScope | [tsconfig.worklet.json](tsconfig.worklet.json) |
 
 UI と audio engine は同じ `WebviewPanel`（[src/ui/AppWebview.ts](src/ui/AppWebview.ts)）に同居しています。
 AudioContext.resume() がユーザー操作の文脈を要求するブラウザの自動再生ポリシーのため、あえて 1 つの
